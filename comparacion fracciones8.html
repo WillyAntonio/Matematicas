@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Fracciones - Versión Final con Líneas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f9; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
+        .header-score { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #ddd; }
+        .score { font-size: 1.2em; font-weight: bold; }
+        .fraction { display: inline-flex; flex-direction: column; align-items: center; margin: 0 10px; font-size: 2em; font-weight: bold; }
+        .fraction span:first-child { border-bottom: 3px solid #333; padding: 0 5px; }
+        .problem-area { text-align: center; margin: 20px 0; padding: 20px; border: 2px dashed #007bff; border-radius: 8px; background-color: #e6f0ff; }
+        .controls { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+        button { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; transition: background-color 0.3s; }
+        #startSessionBtn { background-color: #28a745; color: white; }
+        #checkBtn { background-color: #007bff; color: white; }
+        #checkBtn:hover { background-color: #0056b3; }
+        #feedback { margin-top: 20px; padding: 15px; border-radius: 5px; font-weight: bold; display: none; }
+        .correct { background-color: #d4edda; color: #155724; }
+        .incorrect { background-color: #f8d7da; color: #721c24; }
+        .step-info { margin: 15px 0; font-size: 1.1em; padding: 10px; background-color: #ffe8cc; border-left: 5px solid orange; }
+
+        /* --- Gráficos Circulares con Líneas Reinsertadas --- */
+        .pie-chart-container { display: flex; justify-content: space-around; align-items: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        .pie-wrapper { display: flex; flex-direction: column; align-items: center; margin: 10px; padding: 10px; border-radius: 8px; }
+        .pie {
+            width: 120px; height: 120px; border-radius: 50%;
+            box-sizing: border-box; 
+            border: 5px solid #333; /* Borde más grueso para mejor visibilidad */
+            position: relative;
+        }
+        .pie-label { margin-top: 5px; font-size: 1em; font-weight: bold; text-align: center; }
+        
+        /* Estilos para las líneas reinsertadas */
+        .division-line {
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            width: 50%; 
+            height: 1px; /* Línea muy fina para minimizar el desfase */
+            background-color: #333; 
+            transform-origin: 0 0; 
+            z-index: 1; 
+        }
+
+        /* Opciones Múltiples */
+        .options-container { margin-top: 20px; display: flex; justify-content: center; flex-direction: column; align-items: center; }
+        .option-btn {
+            padding: 10px 20px; margin: 5px 0; font-size: 1.2em; width: 80%; max-width: 350px;
+            background-color: #f0f0f0; color: #333; border: 2px solid #ccc; text-align: left;
+        }
+        .option-btn.selected {
+            background-color: #007bff; color: white; border-color: #0056b3;
+        }
+        #finalComparison {
+            font-size: 1.8em; font-weight: bold; color: #cc0000; margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-score">
+        <h1>Simulador: Comparación de Fracciones</h1>
+        <div class="score">
+            Aciertos: <span id="correctScore" style="color: green;">0</span> | 
+            Errores: <span id="wrongScore" style="color: red;">0</span> |
+            Tiempo Restante: <span id="timerDisplay" class="timer-display">--</span>
+        </div>
+    </div>
+
+    <div id="session-config">
+        <h2>Configuración de Sesión</h2>
+        Número de Ejercicios: <input type="number" id="totalExercises" value="5" min="1">
+        Límite de Tiempo (min): 
+        <select id="timeLimit">
+            <option value="0">Sin Límite</option>
+            <option value="1">1 min</option>
+            <option value="3" selected>3 min</option>
+            <option value="5">5 min</option>
+        </select>
+        <button id="startSessionBtn" onclick="startSession()">Iniciar Sesión</button>
+        <button id="endSessionBtn" onclick="endSession()" style="display: none; background-color: #cc0000;">Finalizar Sesión</button>
+    </div>
+
+    <div id="simulator-body" style="display: none;">
+        <p class="step-info" id="stepInfo"></p>
+
+        <div class="problem-area">
+            <div id="originalFractions">
+                </div>
+
+            <div id="visuals" class="pie-chart-container" style="margin-top: 30px;">
+                </div>
+
+            <div id="stepContent">
+                </div>
+
+            <div id="comparisonArea" style="margin-top: 40px; display: none;">
+                <h2>Paso 3: Compara</h2>
+                <div style="display: flex; justify-content: center; align-items: center;">
+                    <span class="fraction" id="frac1_step3"></span>
+                    <span style="font-size: 2em; margin: 0 10px;">?</span>
+                    <span class="fraction" id="frac2_step3"></span>
+                </div>
+
+                <div class="options-container" id="comparisonOptions">
+                    <p>Selecciona la comparación final correcta:</p>
+                    <button class="option-btn" data-choice="A" data-op="<" onclick="selectOperator('A', '<')"><span id="optCompA"></span></button>
+                    <button class="option-btn" data-choice="B" data-op="=" onclick="selectOperator('B', '=')"><span id="optCompB"></span></button>
+                    <button class="option-btn" data-choice="C" data-op=">" onclick="selectOperator('C', '>')"><span id="optCompC"></span></button>
+                    <div id="finalComparison" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="checkBtn" onclick="checkAnswer()">Verificar Respuesta</button>
+            <button id="nextBtn" onclick="generateProblem()" style="display: none; background-color: #3f60a8;">Siguiente Ejercicio</button>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+</div>
+
+<script>
+    let a, b, c, d; 
+    let correctNum1, correctNum2; 
+    let lcm; 
+    let step = 0; 
+    let subStep = 1; 
+    let userOperator = '';
+    let userChoice = null; 
+
+    // Funciones utilitarias (sin cambios)
+    let correctCount = 0; let wrongCount = 0; let currentExercise = 0; let totalExercises = 5; let timeLimit = 180; let timerInterval = null;
+    function gcd(x, y) { while (y) { [x, y] = [y, x % y]; } return x; }
+    function calculateLCM(x, y) { return Math.abs(x * y) / gcd(x, y); }
+    function getDistractor(correctValue, min, max) { let distractor; do { distractor = Math.floor(Math.random() * (max - min + 1)) + min; } while (distractor === correctValue || distractor === correctValue + 1 || distractor === correctValue - 1 || distractor === correctValue * 2); return distractor; }
+    function startSession() { totalExercises = parseInt(document.getElementById('totalExercises').value) || 5; const timeSelection = parseInt(document.getElementById('timeLimit').value); timeLimit = timeSelection * 60; correctCount = 0; wrongCount = 0; currentExercise = 0; updateScoreDisplay(); document.getElementById('simulator-body').style.display = 'block'; document.getElementById('session-config').style.display = 'none'; document.getElementById('endSessionBtn').style.display = 'inline-block'; document.getElementById('timerDisplay').textContent = (timeLimit > 0) ? formatTime(timeLimit) : 'Sin Límite'; if (timeLimit > 0) { startTimer(); } else { document.getElementById('timerDisplay').style.color = 'black'; } generateProblem(); }
+    function endSession() { clearInterval(timerInterval); document.getElementById('simulator-body').style.display = 'none'; document.getElementById('session-config').style.display = 'block'; document.getElementById('endSessionBtn').style.display = 'none'; alert(`Sesión Finalizada!\n\nTotal de Ejercicios: ${currentExercise}\nAciertos: ${correctCount}\nErrores: ${wrongCount}\nPuntuación: ${correctCount} / ${currentExercise}`); document.getElementById('timerDisplay').textContent = '--'; }
+    function startTimer() { let currentTime = timeLimit; document.getElementById('timerDisplay').style.color = 'red'; timerInterval = setInterval(() => { currentTime--; document.getElementById('timerDisplay').textContent = formatTime(currentTime); if (currentTime <= 0) { clearInterval(timerInterval); alert("¡Se acabó el tiempo!"); endSession(); } }, 1000); }
+    function formatTime(seconds) { const min = Math.floor(seconds / 60); const sec = seconds % 60; return `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`; }
+    function updateScoreDisplay() { document.getElementById('correctScore').textContent = correctCount; document.getElementById('wrongScore').textContent = wrongCount; }
+
+
+    // --- FUNCIÓN CLAVE: Dibujar Gráfica Circular con Líneas (Compromiso) ---
+    function drawPieChart(numerator, denominator, elementId, labelText) {
+        const percentage = (numerator / denominator) * 100;
+        const colorFilled = '#007bff';
+        const colorEmpty = '#ddd';
+        
+        // 1. Estilo base (gradiente)
+        const backgroundStyle = `conic-gradient(${colorFilled} 0% ${percentage}%, ${colorEmpty} ${percentage}% 100%)`;
+
+        const element = document.createElement('div');
+        element.className = 'pie-wrapper';
+        
+        element.innerHTML = `
+            <div class="pie-label">${labelText}</div>
+            <div class="pie" id="pie-${elementId}" style="background-image: ${backgroundStyle};"></div>
+        `;
+        
+        const pieElement = element.querySelector(`#pie-${elementId}`);
+
+        // 2. Reinsertar las líneas de división
+        for (let i = 0; i < denominator; i++) {
+            const line = document.createElement('div');
+            line.className = 'division-line';
+            // Se resta un pequeño offset a la rotación para intentar que la línea de 0° (o la línea de la división)
+            // quede justo en el borde del gradiente.
+            const rotation = (i / denominator) * 360 - 0.5; 
+            line.style.transform = `rotate(${rotation}deg)`;
+            pieElement.appendChild(line);
+        }
+        
+        return element; 
+    }
+
+    function generateProblem() {
+        if (currentExercise >= totalExercises && totalExercises > 0) { endSession(); return; }
+        currentExercise++;
+
+        b = Math.floor(Math.random() * 6) + 3;
+        d = Math.floor(Math.random() * 6) + 3;
+        a = Math.floor(Math.random() * (b - 1)) + 1;
+        c = Math.floor(Math.random() * (d - 1)) + 1;
+
+        lcm = calculateLCM(b, d);
+        correctNum1 = a * (lcm / b);
+        correctNum2 = c * (lcm / d);
+
+        step = 1;
+        subStep = 1;
+        userChoice = null;
+        userOperator = '';
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('comparisonArea').style.display = 'none';
+        document.getElementById('checkBtn').style.display = 'block';
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('finalComparison').style.display = 'none';
+        document.querySelectorAll('.options-container button').forEach(btn => btn.classList.remove('selected'));
+        
+        document.getElementById('originalFractions').innerHTML = `
+            <h2>Ejercicio ${currentExercise} de ${totalExercises > 0 ? totalExercises : '∞'}: Compara</h2>
+            <div style="display: flex; justify-content: center; align-items: center;">
+                <div class="fraction"><span>${a}</span><span></span><span>${b}</span></div>
+                <span style="font-size: 2em; margin: 0 20px;">?</span>
+                <div class="fraction"><span>${c}</span><span></span><span>${d}</span></div>
+            </div>
+        `;
+
+        const visualsDiv = document.getElementById('visuals');
+        visualsDiv.innerHTML = ''; 
+        visualsDiv.appendChild(drawPieChart(a, b, 'vis1_original', `${a}/${b}`));
+        visualsDiv.appendChild(drawPieChart(c, d, 'vis2_original', `${c}/${d}`));
+        
+        setupStep1();
+        updateStepInfo();
+    }
+
+    function updateStepInfo() {
+        const info = document.getElementById('stepInfo');
+        if (step === 1) {
+            info.innerHTML = `**Paso 1: Denominador Común** 🔢. Observa los gráficos y selecciona el **MCM** de ${b} y ${d}.`;
+        } else if (step === 2) {
+            if (subStep === 2) {
+                info.innerHTML = `**Paso 2a: Fracción Equivalente 1** 🔄. Transforma $${a}/${b}$ a un equivalente con denominador ${lcm}.`;
+            } else if (subStep === 3) {
+                info.innerHTML = `**Paso 2b: Fracción Equivalente 2** 🔄. Transforma $${c}/${d}$ a un equivalente con denominador ${lcm}$.`;
+            }
+        } else if (step === 3) {
+            info.innerHTML = `**Paso 3: Comparación Final** 🤔. Compara las fracciones y selecciona el operador correcto.`;
+        } else if (step === 4) {
+             info.innerHTML = `✅ ¡Resuelto! La respuesta es: $${a}/${b} ${userOperator} ${c}/${d}$.`;
+        }
+    }
+
+    function selectChoice(choice) {
+        userChoice = choice;
+        document.querySelectorAll('.options-container button').forEach(btn => btn.classList.remove('selected'));
+        document.querySelector(`.options-container button[data-choice="${choice}"]`).classList.add('selected');
+        userOperator = ''; 
+    }
+
+    function selectOperator(choice, op) {
+        userChoice = choice;
+        userOperator = op;
+        document.querySelectorAll('.options-container button').forEach(btn => btn.classList.remove('selected'));
+        document.querySelector(`.options-container button[data-choice="${choice}"]`).classList.add('selected');
+    }
+
+    function checkAnswer() {
+        const feedback = document.getElementById('feedback');
+        feedback.style.display = 'block';
+        feedback.className = '';
+
+        if (userChoice === null) {
+            feedback.textContent = "¡Debes seleccionar una opción (A, B o C) para verificar!";
+            feedback.classList.add('incorrect');
+            return;
+        }
+
+        if (step === 1) {
+            const selectedValue = parseInt(document.querySelector(`[data-choice="${userChoice}"]`).textContent.split(')')[1].trim());
+            if (selectedValue === lcm) {
+                feedback.textContent = `¡Correcto! El Denominador Común es ${lcm}$.`;
+                feedback.classList.add('correct');
+                step = 2;
+                subStep = 2; 
+                setupStep2_Frac1();
+            } else {
+                feedback.textContent = `Incorrecto. El MCM de ${b} y ${d} no es ${selectedValue}. Intenta de nuevo.`;
+                feedback.classList.add('incorrect');
+                wrongCount++;
+            }
+        } else if (step === 2) {
+            const selectedFrac = document.querySelector(`[data-choice="${userChoice}"] span`).textContent.trim();
+            let correctFrac, originalFrac;
+
+            if (subStep === 2) { 
+                correctFrac = `${correctNum1}/${lcm}`;
+                originalFrac = `${a}/${b}`;
+            } else if (subStep === 3) { 
+                correctFrac = `${correctNum2}/${lcm}`;
+                originalFrac = `${c}/${d}`;
+            }
+            
+            if (selectedFrac === correctFrac) {
+                feedback.textContent = `¡Muy bien! $${originalFrac}$ es equivalente a $${correctFrac}$.`;
+                feedback.classList.add('correct');
+
+                if (subStep === 2) {
+                    subStep = 3; 
+                    setupStep2_Frac2();
+                } else if (subStep === 3) {
+                    step = 3; 
+                    setupStep3();
+                }
+            } else {
+                feedback.textContent = "Hay un error en la fracción equivalente. Revisa tus cálculos.";
+                feedback.classList.add('incorrect');
+                wrongCount++;
+            }
+        } else if (step === 3) {
+            let correctOperator;
+            if (correctNum1 > correctNum2) correctOperator = '>';
+            else if (correctNum1 < correctNum2) correctOperator = '<';
+            else correctOperator = '=';
+
+            if (userOperator === correctOperator) {
+                const comparisonDiv = document.getElementById('finalComparison');
+                comparisonDiv.innerHTML = `$$${a}/${b} \\ ${userOperator} \\ ${c}/${d}$$`;
+                comparisonDiv.style.display = 'block';
+
+                feedback.textContent = `¡Felicidades! La respuesta es correcta.`;
+                feedback.classList.add('correct');
+                correctCount++;
+                step = 4;
+                document.getElementById('checkBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'block';
+            } else {
+                feedback.textContent = `Incorrecto. El operador correcto es ${correctOperator}. Compara los numeradores ${correctNum1} y ${correctNum2}.`;
+                feedback.classList.add('incorrect');
+                wrongCount++;
+            }
+        }
+
+        updateScoreDisplay();
+        updateStepInfo();
+        userChoice = null; 
+        userOperator = '';
+    }
+
+    function getLCMOptions() {
+        const options = [lcm, getDistractor(lcm, 6, 40), getDistractor(lcm, 6, 40)];
+        options.sort(() => Math.random() - 0.5);
+        return options;
+    }
+
+    function setupStep1() {
+        const options = getLCMOptions();
+        document.getElementById('stepContent').innerHTML = `
+            <div class="options-container" id="lcmOptions">
+                <p>Selecciona el Denominador Común (MCM):</p>
+                <button class="option-btn" data-choice="A" onclick="selectChoice('A')">A) ${options[0]}</button>
+                <button class="option-btn" data-choice="B" onclick="selectChoice('B')">B) ${options[1]}</button>
+                <button class="option-btn" data-choice="C" onclick="selectChoice('C')">C) ${options[2]}</button>
+            </div>
+        `;
+        document.getElementById('comparisonArea').style.display = 'none';
+    }
+
+    function setupStep2_Frac1() {
+        const correctFrac = `${correctNum1}/${lcm}`;
+        const distractor1 = `${correctNum1 + 1}/${lcm}`; 
+        const distractor2 = `${a}/${lcm}`; 
+        const options = [correctFrac, distractor1, distractor2];
+        options.sort(() => Math.random() - 0.5);
+
+        document.getElementById('stepContent').innerHTML = `
+            <h2>Paso 2a: Equivalente de $${a}/${b}$</h2>
+            <p>Selecciona el equivalente con denominador **${lcm}**:</p>
+            <div class="options-container">
+                <button class="option-btn" data-choice="A" onclick="selectChoice('A')">A) <span>${options[0]}</span></button>
+                <button class="option-btn" data-choice="B" onclick="selectChoice('B')">B) <span>${options[1]}</span></button>
+                <button class="option-btn" data-choice="C" onclick="selectChoice('C')">C) <span>${options[2]}</span></button>
+            </div>
+        `;
+        document.getElementById('comparisonArea').style.display = 'none';
+
+        const visualsDiv = document.getElementById('visuals');
+        visualsDiv.innerHTML = '';
+        visualsDiv.appendChild(drawPieChart(a, b, 'vis1_original', `${a}/${b}`));
+        visualsDiv.appendChild(drawPieChart(correctNum1, lcm, 'vis1_equivalent', `Equiv. 1: ?/${lcm}`)); 
+    }
+
+    function setupStep2_Frac2() {
+        const correctFrac = `${correctNum2}/${lcm}`;
+        const distractor1 = `${correctNum2 - 1}/${lcm}`; 
+        const distractor2 = `${c}/${lcm}`; 
+        const options = [correctFrac, distractor1, distractor2];
+        options.sort(() => Math.random() - 0.5);
+
+        document.getElementById('stepContent').innerHTML = `
+            <h2>Paso 2b: Equivalente de $${c}/${d}$</h2>
+            <p>Selecciona el equivalente con denominador **${lcm}**:</p>
+            <div class="options-container">
+                <button class="option-btn" data-choice="A" onclick="selectChoice('A')">A) <span>${options[0]}</span></button>
+                <button class="option-btn" data-choice="B" onclick="selectChoice('B')">B) <span>${options[1]}</span></button>
+                <button class="option-btn" data-choice="C" onclick="selectChoice('C')">C) <span>${options[2]}</span></button>
+            </div>
+        `;
+        document.getElementById('comparisonArea').style.display = 'none';
+
+        const visualsDiv = document.getElementById('visuals');
+        visualsDiv.innerHTML = '';
+        visualsDiv.appendChild(drawPieChart(c, d, 'vis2_original', `${c}/${d}`));
+        visualsDiv.appendChild(drawPieChart(correctNum2, lcm, 'vis2_equivalent', `Equiv. 2: ?/${lcm}`));
+    }
+
+    function setupStep3() {
+        document.getElementById('stepContent').innerHTML = '';
+        document.getElementById('comparisonArea').style.display = 'block';
+        
+        document.getElementById('frac1_step3').innerHTML = `<span>${a}</span><span></span><span>${b}</span>`;
+        document.getElementById('frac2_step3').innerHTML = `<span>${c}</span><span></span><span>${d}</span>`;
+        
+        document.getElementById('optCompA').innerHTML = `$${a}/${b} < ${c}/${d}$`;
+        document.getElementById('optCompB').innerHTML = `$${a}/${b} = ${c}/${d}$`;
+        document.getElementById('optCompC').innerHTML = `$${a}/${b} > ${c}/${d}$`;
+
+        userOperator = null;
+        userChoice = null;
+        document.querySelectorAll('.options-container button').forEach(btn => btn.classList.remove('selected'));
+
+        const visualsDiv = document.getElementById('visuals');
+        visualsDiv.innerHTML = '';
+        visualsDiv.appendChild(drawPieChart(correctNum1, lcm, 'vis1_final', `Equiv. 1: ${correctNum1}/${lcm}`));
+        visualsDiv.appendChild(drawPieChart(correctNum2, lcm, 'vis2_final', `Equiv. 2: ${correctNum2}/${lcm}`));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('simulator-body').style.display = 'none';
+        updateScoreDisplay();
+    });
+
+</script>
+
+</body>
+</html>

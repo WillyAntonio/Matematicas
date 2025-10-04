@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de MCM Definitivo</title>
+    
+    <style>
+        /* ================================================= */
+        /* CÓDIGO CSS (Estilos) */
+        /* ================================================= */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        h1 {
+            color: #007bff;
+            margin-bottom: 20px;
+        }
+
+        /* --- Panel de Control --- */
+        .panel-control {
+            background-color: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .control-group input {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 80px;
+            text-align: center;
+        }
+        
+        #progressDisplay {
+            font-size: 1em;
+            font-weight: bold;
+            color: #6c757d;
+        }
+
+        /* --- Barra de Información (Tiempo/Puntuación) --- */
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-weight: bold;
+            font-size: 1.1em;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 20px;
+        }
+
+        /* --- Área de Pregunta --- */
+        .question-box p {
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+
+        #numbersDisplay {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #28a745;
+            margin: 15px 0 25px 0;
+        }
+
+        /* --- Botones de Opción --- */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .option-btn {
+            padding: 15px;
+            font-size: 1.3em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #007bff;
+            color: white;
+            transition: background-color 0.2s;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* --- Botones de Control --- */
+        #startButton, #nextButton {
+            padding: 12px 25px;
+            font-size: 1.2em;
+            background-color: #ffc107;
+            color: #333;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        #startButton:hover, #nextButton:hover {
+            background-color: #e0a800;
+        }
+
+        /* --- Mensajes de Resultado --- */
+        #message {
+            font-size: 1.3em;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        /* --- Clases para retroalimentación --- */
+        .correct {
+            background-color: #28a745 !important; 
+        }
+
+        .incorrect {
+            background-color: #dc3545 !important; 
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* --- Estado de los botones de opción al inicio --- */
+        .option-btn-hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
+            .control-group {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .control-group input {
+                width: 100%;
+                margin-top: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Simulador de Mínimo Común Múltiplo (MCM) 🧠</h1>
+
+    <div class="panel-control">
+        <h2>Ajustes del Juego</h2>
+        
+        <div class="control-group">
+            <label for="problemLimit">🏆 Número de Problemas:</label>
+            <input type="number" id="problemLimit" value="10" min="1" max="50">
+        </div>
+        
+        <div class="control-group">
+            <label for="numCount">🔢 Cantidad de Números:</label>
+            <input type="number" id="numCount" value="2" min="2" max="5">
+        </div>
+        <div class="control-group">
+            <label for="digitCount">📏 Máximo de Dígitos por Número:</label>
+            <input type="number" id="digitCount" value="2" min="1" max="4">
+        </div>
+        <div class="control-group">
+            <label for="timeLimit">⏳ Tiempo Límite por Pregunta (seg):</label>
+            <input type="number" id="timeLimit" value="20" min="5" max="60">
+        </div>
+        <button id="startButton">INICIAR SIMULADOR</button>
+    </div>
+
+    <div id="game" class="container" style="display:none;">
+        
+        <div class="info-bar">
+            <div id="scoreDisplay">Puntuación: 0</div>
+            <div id="timerDisplay">Tiempo: 0s</div>
+        </div>
+        <div id="progressDisplay"></div>
+
+        <div class="question-box">
+            <p>Calcula el MCM de:</p>
+            <h2 id="numbersDisplay"></h2>
+            <p>¿Cuál es el MCM?</p>
+        </div>
+
+        <div class="options-container">
+            <button class="option-btn option-btn-hidden" id="optionA" data-option="A">A) </button>
+            <button class="option-btn option-btn-hidden" id="optionB" data-option="B">B) </button>
+            <button class="option-btn option-btn-hidden" id="optionC" data-option="C">C) </button>
+        </div>
+        
+        <p id="message"></p>
+        <button id="nextButton" style="display:none;">Siguiente Problema</button>
+    </div>
+
+    <script>
+        // =================================================
+        // CÓDIGO JAVASCRIPT (Lógica)
+        // =================================================
+
+        // 1. Funciones Matemáticas
+        function gcd(a, b) {
+            while (b) {
+                [a, b] = [b, a % b];
+            }
+            return a;
+        }
+
+        function lcmTwoNumbers(a, b) {
+            if (a === 0 || b === 0) return 0;
+            return Math.round(Math.abs(a * b) / gcd(a, b));
+        }
+
+        function lcmArray(numbers) {
+            if (numbers.length === 0) return 0;
+            let result = numbers[0];
+            for (let i = 1; i < numbers.length; i++) {
+                result = lcmTwoNumbers(result, numbers[i]);
+            }
+            return result;
+        }
+
+        // 2. Variables de Estado del Juego
+        let score = 0;
+        let currentProblem = 0;
+        let problemLimit = 0;
+        let correctAnswer = 0;
+        let timerInterval;
+        let timeLimit = 0;
+        let isGameActive = false;
+
+        const DOMElements = {
+            startButton: document.getElementById('startButton'),
+            gameContainer: document.getElementById('game'),
+            panelControl: document.querySelector('.panel-control'),
+            problemLimitInput: document.getElementById('problemLimit'),
+            numCountInput: document.getElementById('numCount'),
+            digitCountInput: document.getElementById('digitCount'),
+            timeLimitInput: document.getElementById('timeLimit'),
+            scoreDisplay: document.getElementById('scoreDisplay'),
+            timerDisplay: document.getElementById('timerDisplay'),
+            progressDisplay: document.getElementById('progressDisplay'),
+            numbersDisplay: document.getElementById('numbersDisplay'),
+            optionBtns: [
+                document.getElementById('optionA'),
+                document.getElementById('optionB'),
+                document.getElementById('optionC')
+            ],
+            message: document.getElementById('message'),
+            nextButton: document.getElementById('nextButton')
+        };
+
+        // --- Manejo del Tiempo ---
+        function startTimer(duration) {
+            let timeLeft = duration;
+            DOMElements.timerDisplay.textContent = `Tiempo: ${timeLeft}s`;
+
+            clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                DOMElements.timerDisplay.textContent = `Tiempo: ${timeLeft}s`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleAnswer(null, true); 
+                }
+            }, 1000);
+        }
+
+        // --- Fin del Juego ---
+        function endGame() {
+            isGameActive = false;
+            clearInterval(timerInterval);
+            
+            DOMElements.numbersDisplay.textContent = '¡FIN DEL JUEGO!';
+            DOMElements.message.innerHTML = `
+                🎉 **¡Terminaste!** 🎉<br>
+                Tu puntuación final es: **${score} de ${problemLimit}** problemas.
+            `;
+            DOMElements.message.style.color = '#007bff';
+            
+            DOMElements.nextButton.style.display = 'none';
+            DOMElements.optionBtns.forEach(btn => btn.classList.add('option-btn-hidden')); // Ocultar opciones
+            
+            DOMElements.panelControl.style.display = 'block'; // Mostrar controles
+            DOMElements.startButton.textContent = 'Jugar de Nuevo';
+        }
+
+        // --- Generación de Problemas ---
+        function generateProblem() {
+            // Verificar si se alcanzó el límite de problemas
+            if (currentProblem >= problemLimit && isGameActive) {
+                endGame();
+                return;
+            }
+
+            currentProblem++;
+
+            DOMElements.progressDisplay.textContent = `Problema ${currentProblem} de ${problemLimit}`;
+            DOMElements.message.textContent = '';
+            DOMElements.nextButton.style.display = 'none';
+            
+            // CRÍTICO: Asegurar que los botones estén visibles
+            DOMElements.optionBtns.forEach(btn => {
+                btn.classList.remove('option-btn-hidden');
+                btn.classList.remove('correct', 'incorrect', 'disabled');
+            });
+            
+
+            // Obtener parámetros y generar números aleatorios
+            const numCount = parseInt(DOMElements.numCountInput.value);
+            const digitCount = parseInt(DOMElements.digitCountInput.value);
+            timeLimit = parseInt(DOMElements.timeLimitInput.value);
+
+            const minVal = Math.pow(10, digitCount - 1);
+            const maxVal = Math.pow(10, digitCount) - 1;
+            const finalMinVal = (digitCount === 1) ? 1 : minVal;
+
+            const numbers = [];
+            for (let i = 0; i < numCount; i++) {
+                numbers.push(Math.floor(Math.random() * (maxVal - finalMinVal + 1)) + finalMinVal);
+            }
+
+            correctAnswer = lcmArray(numbers);
+            const options = generateOptions(correctAnswer);
+            
+            // Mostrar en la interfaz
+            DOMElements.numbersDisplay.textContent = numbers.join(', ');
+            
+            options.forEach((opt, index) => {
+                const btn = DOMElements.optionBtns[index];
+                btn.textContent = `${['A', 'B', 'C'][index]}) ${opt}`;
+                btn.onclick = () => handleAnswer(opt, false);
+                btn.classList.remove('disabled');
+            });
+
+            // Iniciar el temporizador
+            startTimer(timeLimit);
+        }
+
+        // --- Generación de Opciones (Distractores) ---
+        function generateOptions(correctMCM) {
+            const options = [correctMCM];
+            
+            // Distractor 1: Un número cerca del MCM (plausible)
+            let distractor1 = 0;
+            do {
+                distractor1 = Math.round(correctMCM * (Math.random() * 0.4 + 0.8));
+            } while (distractor1 === correctMCM || distractor1 <= 0 || options.includes(distractor1));
+
+            // Distractor 2: Un múltiplo común no mínimo o un error común
+            let distractor2 = correctMCM * 2;
+            if (distractor2 === correctMCM || options.includes(distractor2)) distractor2++;
+            
+            options.push(distractor1, distractor2);
+            
+            options.sort(() => Math.random() - 0.5); 
+            
+            return options;
+        }
+
+        // --- Manejo de la Respuesta del Usuario ---
+        function handleAnswer(selectedAnswer, isTimeout) {
+            if (!isGameActive) return;
+
+            clearInterval(timerInterval);
+            DOMElements.optionBtns.forEach(btn => btn.classList.add('disabled'));
+
+            const isCorrect = selectedAnswer === correctAnswer;
+
+            if (isTimeout) {
+                DOMElements.message.textContent = `⏰ ¡Tiempo agotado! El MCM correcto era ${correctAnswer}.`;
+                DOMElements.message.style.color = '#dc3545';
+            } else {
+                if (isCorrect) {
+                    score++;
+                    DOMElements.message.textContent = '✅ ¡Correcto! ¡Bien hecho!';
+                    DOMElements.message.style.color = '#28a745';
+                } else {
+                    DOMElements.message.textContent = `❌ Incorrecto. El MCM correcto era ${correctAnswer}.`;
+                    DOMElements.message.style.color = '#dc3545';
+                }
+                
+                // Resaltar la opción correcta e incorrecta
+                DOMElements.optionBtns.forEach(btn => {
+                    const btnValueText = btn.textContent.split(') ')[1];
+                    const btnValue = parseInt(btnValueText);
+
+                    if (btnValue === correctAnswer) {
+                        btn.classList.add('correct');
+                    } else if (selectedAnswer === btnValue) {
+                        btn.classList.add('incorrect');
+                    }
+                });
+            }
+
+            DOMElements.scoreDisplay.textContent = `Puntuación: ${score}`;
+            DOMElements.nextButton.style.display = 'block';
+            
+            // Ajustar el texto del botón final
+            if (currentProblem >= problemLimit) {
+                DOMElements.nextButton.textContent = 'Ver Resultados Finales';
+            } else {
+                 DOMElements.nextButton.textContent = 'Siguiente Problema';
+            }
+        }
+
+        // --- Eventos y Inicialización ---
+        function initGame() {
+            score = 0;
+            currentProblem = 0;
+            problemLimit = parseInt(DOMElements.problemLimitInput.value);
+            
+            if (problemLimit < 1) {
+                alert("El número de problemas debe ser al menos 1.");
+                return;
+            }
+
+            isGameActive = true;
+            DOMElements.scoreDisplay.textContent = `Puntuación: ${score}`;
+            
+            // CRÍTICO: Forzar la visualización
+            DOMElements.panelControl.style.display = 'none';
+            DOMElements.gameContainer.style.display = 'block';
+            
+            generateProblem();
+        }
+
+        DOMElements.startButton.addEventListener('click', initGame);
+        DOMElements.nextButton.addEventListener('click', generateProblem);
+
+        // Inicialización de la pantalla al cargar
+        window.onload = () => {
+            DOMElements.timerDisplay.textContent = `Tiempo: ${DOMElements.timeLimitInput.value}s`;
+            DOMElements.progressDisplay.textContent = `Problema 0 de ${DOMElements.problemLimitInput.value}`;
+        };
+    </script>
+</body>
+</html>

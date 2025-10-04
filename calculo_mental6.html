@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cálculo Mental Configurable (V7 - Diagnóstico)</title>
+    <style>
+        /* ================================================= */
+        /* CÓDIGO CSS */
+        /* ================================================= */
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background-color: #f0f8ff;
+            color: #333;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #dc3545;
+            margin-bottom: 25px;
+        }
+        /* Estilos para la nueva sección de configuración */
+        #config-area {
+            text-align: left;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+        }
+        #config-area label, #config-area select, #config-area input {
+            display: block;
+            margin: 10px 0;
+            font-size: 1.1em;
+        }
+        #config-area select, #config-area input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #timer-area {
+            font-size: 1.8em;
+            color: #dc3545;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        #pregunta-area {
+            font-size: 2.2em;
+            margin: 30px 0;
+            min-height: 40px;
+            word-wrap: break-word; 
+            padding: 0 10px; 
+        }
+        #puntuacion {
+            font-size: 1.2em;
+            color: #28a745;
+            font-weight: bold;
+        }
+        #opciones-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .opcion-btn {
+            padding: 15px 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+            background-color: #e6f3ff;
+            color: #007bff;
+            transition: background-color 0.3s, transform 0.1s;
+            text-align: left;
+            font-weight: bold;
+        }
+        .opcion-btn:hover:not(:disabled) {
+            background-color: #cce0ff;
+            transform: scale(1.02);
+        }
+        .opcion-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+        #mensaje {
+            margin-top: 20px;
+            font-size: 1.1em;
+            min-height: 30px;
+        }
+        .correct { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .incorrect { background-color: #f8d7da; color: #721c24; border-color: #f5c6fb; }
+        .times-up { background-color: #ffc107; color: #6e4e08; border-color: #ffe8a1; }
+        .final-score { font-size: 1.5em; color: #007bff; margin-top: 20px; }
+        .control-area button {
+            margin: 15px 5px;
+            padding: 10px 25px;
+            font-size: 1.1em;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #siguiente-btn { background-color: #007bff; }
+        #iniciar-btn { margin-top: 20px; background-color: #28a745; }
+        #reiniciar-btn { background-color: #dc3545; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔢 Cálculo Mental: ¡Configura tu Reto! 😈</h1>
+        
+        <div id="config-area">
+            <h2>Ajustes de Sesión</h2>
+            
+            <label for="num-preguntas">Número de Preguntas:</label>
+            <input type="number" id="num-preguntas" value="10" min="5" max="50">
+
+            <label for="tiempo-limite">Tiempo por Pregunta (segundos):</label>
+            <input type="number" id="tiempo-limite" value="25" min="5" max="60">
+
+            <label for="num-digitos">Dígitos por Número (Suma/Resta/Mult. grande):</label>
+            <select id="num-digitos">
+                <option value="1">1 dígito (Ej: 5 + 7)</option>
+                <option value="2" selected>2 dígitos (Ej: 45 + 32)</option>
+                <option value="3">3 dígitos (Ej: 150 + 230)</option>
+            </select>
+
+            <label for="num-operandos">Números por Operación (Suma/Resta):</label>
+            <select id="num-operandos">
+                <option value="2" selected>2 números (Ej: 12 + 25)</option>
+                <option value="3">3 números (Ej: 12 + 25 + 10)</option>
+                <option value="4">4 números</option>
+                <option value="5">5 números</option>
+                <option value="6">6 números</option>
+                <option value="7">7 números</option>
+                <option value="8">8 números</option>
+                <option value="9">9 números</option>
+                <option value="10">10 números</option>
+            </select>
+            <button id="iniciar-btn" onclick="iniciarJuego()">Iniciar Desafío</button>
+        </div>
+
+        <div id="game-area" class="hidden">
+            <div id="puntuacion">Puntuación: 0 / 0</div>
+
+            <div id="timer-area">Tiempo: <span id="timer-value">25</span>s</div>
+            
+            <div id="pregunta-area"></div>
+            
+            <div id="opciones-area">
+            </div>
+
+            <div id="mensaje"></div>
+            
+            <div class="control-area">
+                <button id="siguiente-btn" class="hidden" onclick="avanzarSiguiente()">Siguiente Pregunta</button>
+                <button id="reiniciar-btn" class="hidden" onclick="mostrarConfig()">Nueva Sesión</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =================================================
+        // CÓDIGO JAVASCRIPT
+        // =================================================
+
+        // --- Variables Globales y Configuración ---
+        let puntuacion = 0;
+        let preguntasHechas = 0;
+        let respuestaCorrecta = 0;
+        let esJuegoActivo = false;
+        let timerInterval;
+        
+        let MAX_PREGUNTAS;
+        let TIEMPO_LIMITE;
+        let NUM_DIGITOS; 
+        let NUM_OPERANDOS;
+        
+        // --- Lógica de Generación de Preguntas ---
+
+        function obtenerRango(digitos) {
+            const min = Math.pow(10, digitos - 1);
+            const max = Math.pow(10, digitos) - 1;
+            if (digitos === 1) return { min: 1, max: 9 };
+            return { min, max };
+        }
+        
+        function generarNumero(rango) {
+            return Math.floor(Math.random() * (rango.max - rango.min + 1)) + rango.min;
+        }
+
+        function generarPregunta() {
+            const operadores = ['+', '-', '*']; 
+            const operador = operadores[Math.floor(Math.random() * operadores.length)];
+            let preguntaStr = '';
+            
+            const rangoConfig = obtenerRango(NUM_DIGITOS);
+
+            if (operador === '*') {
+                const num1 = Math.floor(Math.random() * 9) + 1; 
+                const num2 = generarNumero(rangoConfig);
+                preguntaStr = `${num1} * ${num2}`;
+
+            } else {
+                let operacion = `${generarNumero(rangoConfig)}`; // Primer número
+                
+                for (let i = 1; i < NUM_OPERANDOS; i++) {
+                    const num = generarNumero(rangoConfig);
+                    let op = (operador === '+') ? '+' : (Math.random() < 0.6) ? '-' : '+';
+                    operacion += ` ${op} ${num}`;
+                }
+                
+                preguntaStr = operacion;
+
+                try {
+                    // Si el resultado es negativo, regenera la pregunta.
+                    if (eval(preguntaStr) < 0) {
+                        return generarPregunta();
+                    }
+                } catch (e) {
+                    return generarPregunta(); 
+                }
+            }
+
+            let resultado;
+            try {
+                resultado = eval(preguntaStr); 
+                if (resultado < 0 || isNaN(resultado)) return generarPregunta();
+            } catch (e) {
+                return generarPregunta(); 
+            }
+
+            return { preguntaStr, resultado: Math.round(resultado) };
+        }
+
+        // --- Lógica de UI y Flujo del Juego ---
+
+        function generarDistractores(correcto) {
+            const distractores = new Set();
+            let distractor1 = correcto + ((Math.random() < 0.5) ? -1 : 1) * (Math.floor(Math.random() * 2) + 1);
+            if (distractor1 > 0 && distractor1 !== correcto) distractores.add(distractor1);
+
+            while (distractores.size < 2) {
+                let offset = (Math.floor(Math.random() * 10) + 5) * ((Math.random() < 0.5) ? -1 : 1);
+                const distractor = correcto + offset;
+                if (distractor > 0 && distractor !== correcto && !distractores.has(distractor)) {
+                    distractores.add(distractor);
+                }
+            }
+            return Array.from(distractores);
+        }
+
+        function iniciarTemporizador() {
+            clearInterval(timerInterval);
+            let tiempoRestante = TIEMPO_LIMITE;
+            document.getElementById('timer-value').textContent = tiempoRestante;
+
+            timerInterval = setInterval(() => {
+                tiempoRestante--;
+                document.getElementById('timer-value').textContent = tiempoRestante;
+
+                if (tiempoRestante <= 0) {
+                    clearInterval(timerInterval);
+                    manejarTiempoAgotado();
+                }
+            }, 1000);
+        }
+        
+        function manejarTiempoAgotado() {
+            if (!esJuegoActivo) return;
+            // ... (resto de la función manejarTiempoAgotado)
+            const mensajeElement = document.getElementById('mensaje');
+            mensajeElement.innerHTML = `¡Tiempo Agotado! 😔 La respuesta era ${respuestaCorrecta}.`;
+            mensajeElement.className = 'times-up';
+            document.querySelectorAll('.opcion-btn').forEach(btn => {
+                btn.disabled = true;
+                if (parseInt(btn.textContent.split('. ')[1]) === respuestaCorrecta) {
+                    btn.classList.add('correct');
+                }
+            });
+            preguntasHechas++;
+            actualizarPuntuacion();
+            if (preguntasHechas >= MAX_PREGUNTAS) {
+                document.getElementById('siguiente-btn').textContent = "Ver Resultados Finales";
+            }
+            document.getElementById('siguiente-btn').classList.remove('hidden');
+        }
+        
+        function avanzarSiguiente() {
+            if (preguntasHechas >= MAX_PREGUNTAS) {
+                finalizarJuego();
+            } else {
+                generarSiguientePregunta();
+            }
+        }
+
+        function generarSiguientePregunta() {
+            if (!esJuegoActivo) return;
+            clearInterval(timerInterval);
+            
+            document.getElementById('siguiente-btn').classList.add('hidden'); 
+            document.getElementById('siguiente-btn').textContent = "Siguiente Pregunta";
+
+            const resultadoPregunta = generarPregunta();
+            
+            if (!resultadoPregunta || isNaN(resultadoPregunta.resultado)) {
+                 document.getElementById('pregunta-area').innerHTML = `
+                    <span style="color:red;">Error interno. Reinicia el juego.</span>
+                 `;
+                 return;
+            }
+
+            const { preguntaStr, resultado } = resultadoPregunta;
+            respuestaCorrecta = resultado;
+            
+            const distractores = generarDistractores(resultado);
+            let opciones = [resultado, ...distractores];
+            opciones.sort(() => Math.random() - 0.5); 
+
+            document.getElementById('pregunta-area').innerHTML = 
+                `Pregunta ${preguntasHechas + 1} de ${MAX_PREGUNTAS}: ¿Cuánto es <strong>${preguntaStr}</strong>?`;
+            
+            const opcionesArea = document.getElementById('opciones-area');
+            opcionesArea.innerHTML = ''; 
+            document.getElementById('mensaje').className = '';
+            document.getElementById('mensaje').textContent = '';
+            
+            const letras = ['A', 'B', 'C'];
+            opciones.forEach((opcion, index) => {
+                const boton = document.createElement('button');
+                boton.className = 'opcion-btn';
+                boton.textContent = `${letras[index]}. ${opcion}`;
+                boton.onclick = () => verificarRespuesta(opcion, boton); 
+                opcionesArea.appendChild(boton);
+            });
+
+            iniciarTemporizador();
+        }
+
+        function verificarRespuesta(respuestaUsuario, botonClicado) {
+            if (!esJuegoActivo) return;
+            clearInterval(timerInterval);
+            const mensajeElement = document.getElementById('mensaje');
+            const esCorrecto = respuestaUsuario === respuestaCorrecta;
+            
+            document.querySelectorAll('.opcion-btn').forEach(btn => btn.disabled = true);
+            preguntasHechas++;
+
+            if (esCorrecto) {
+                puntuacion++;
+                botonClicado.classList.add('correct');
+                mensajeElement.innerHTML = `¡Correcto! 🎉`;
+                mensajeElement.className = 'correct';
+            } else {
+                botonClicado.classList.add('incorrect');
+                mensajeElement.innerHTML = `Incorrecto. La respuesta era ${respuestaCorrecta}.`;
+                mensajeElement.className = 'incorrect';
+                
+                document.querySelectorAll('.opcion-btn').forEach(btn => {
+                    if (parseInt(btn.textContent.split('. ')[1]) === respuestaCorrecta) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+            
+            actualizarPuntuacion();
+            if (preguntasHechas >= MAX_PREGUNTAS) {
+                document.getElementById('siguiente-btn').textContent = "Ver Resultados Finales";
+            }
+            document.getElementById('siguiente-btn').classList.remove('hidden');
+        }
+
+        function actualizarPuntuacion() {
+            document.getElementById('puntuacion').textContent = 
+                `Puntuación: ${puntuacion} / ${preguntasHechas}`;
+        }
+
+        function finalizarJuego() {
+            esJuegoActivo = false;
+            clearInterval(timerInterval);
+            const mensajeElement = document.getElementById('mensaje');
+            const porcentaje = (puntuacion / MAX_PREGUNTAS) * 100;
+            
+            document.getElementById('opciones-area').innerHTML = '';
+            document.getElementById('timer-area').classList.add('hidden');
+            document.getElementById('siguiente-btn').classList.add('hidden');
+            document.getElementById('reiniciar-btn').classList.remove('hidden');
+
+            mensajeElement.className = 'final-score';
+            mensajeElement.innerHTML = `
+                Juego Terminado. <br>
+                Tu puntuación final es <strong>${puntuacion} de ${MAX_PREGUNTAS}</strong>. <br>
+                (${porcentaje.toFixed(0)}% de aciertos)
+            `;
+            document.getElementById('pregunta-area').textContent = '¡Desafío completado!';
+        }
+
+        function iniciarJuego() {
+            // VERIFICACIÓN CRÍTICA DE EXISTENCIA
+            const configArea = document.getElementById('config-area');
+            const gameArea = document.getElementById('game-area');
+            if (!configArea || !gameArea) {
+                alert("Error: No se encontró el área de configuración o de juego. El HTML está mal cargado.");
+                return;
+            }
+
+            // 1. Cargar Configuración y Validar
+            MAX_PREGUNTAS = parseInt(document.getElementById('num-preguntas').value);
+            TIEMPO_LIMITE = parseInt(document.getElementById('tiempo-limite').value);
+            NUM_DIGITOS = parseInt(document.getElementById('num-digitos').value);
+            NUM_OPERANDOS = parseInt(document.getElementById('num-operandos').value);
+
+            if (isNaN(MAX_PREGUNTAS) || MAX_PREGUNTAS < 1 || isNaN(TIEMPO_LIMITE) || TIEMPO_LIMITE < 1) {
+                alert("Por favor, introduce valores válidos para preguntas y tiempo.");
+                return;
+            }
+
+            // 2. Ocultar Configuración, Mostrar Juego
+            configArea.classList.add('hidden');
+            gameArea.classList.remove('hidden');
+
+            // 3. Inicializar Variables y UI
+            puntuacion = 0;
+            preguntasHechas = 0;
+            esJuegoActivo = true;
+            document.getElementById('reiniciar-btn').classList.add('hidden');
+            document.getElementById('timer-area').classList.remove('hidden');
+            document.getElementById('mensaje').className = '';
+            document.getElementById('mensaje').textContent = '';
+            actualizarPuntuacion();
+            generarSiguientePregunta();
+        }
+
+        function mostrarConfig() {
+            clearInterval(timerInterval);
+            const configArea = document.getElementById('config-area');
+            const gameArea = document.getElementById('game-area');
+
+            if (configArea && gameArea) {
+                configArea.classList.remove('hidden');
+                gameArea.classList.add('hidden');
+                document.getElementById('pregunta-area').textContent = '';
+            }
+            esJuegoActivo = false;
+        }
+
+        // Se llama a mostrarConfig() directamente, sin esperar a window.onload, para máxima compatibilidad.
+        document.addEventListener('DOMContentLoaded', mostrarConfig);
+    </script>
+
+</body>
+</html>
